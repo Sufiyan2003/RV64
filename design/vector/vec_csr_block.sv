@@ -14,12 +14,16 @@ module vec_csr_block #(
 
     // update RO registers
     input               i_upd_typ       ,
+    input [2:0]         instr_funct3    ,
     input [31:0]        vtypei          , // this value will be copied over to the vtype csr
     
     input [11:0]        addr_in         ,
     input [WIDTH-1:0]   data_in         ,
     input [XLEN-1:0]    i_AVL           ,
-    input               i_csr_wr        ,
+    input               i_csr_en        ,
+
+    output logic [WIDTH-1:0]    x       ,
+    output              o_done          ,
     output vcsr_st      out_vec_csr
 );
 
@@ -44,6 +48,18 @@ module vec_csr_block #(
     logic [WIDTH-1:0] num_elem;
     logic [WIDTH-1:0] vlmax;
 
+    logic [WIDTH-1:0] mask;
+
+    // flop this to detect a done situation
+    logic csr_en_q;
+
+    always_comb begin
+        case (instr_funct3[1:0])
+            2'b00: mask = '1;
+            default: mask = data_in;
+        endcase
+    end
+
     // block to write in the VRW registers
     always_ff @( posedge clk or negedge resetn ) begin : VRW_csr_block
         if(~resetn) begin
@@ -52,14 +68,48 @@ module vec_csr_block #(
             vxrm    <= '0;
             vcsr    <= '0;
         end
-        else if(i_csr_wr) begin
-            if(addr_in == 12'h008) vstart <= data_in;
-            else if(addr_in == 12'h009) vxsat <= data_in;
-            else if(addr_in == 12'h00A) vxrm <= data_in;
-            else if(addr_in == 12'h00F) vcsr <= data_in;
+        else if(i_csr_en) begin
+            if(addr_in == 12'h008) begin 
+                if(instr_funct3[1:0] == 2'b00)      vstart <= data_in;
+                else if(instr_funct3[1:0] == 2'b01) vstart <= data_in | mask;
+                else                                vstart <= data_in ^ mask;
+                x <= vstart;
+            end
+            else if(addr_in == 12'h009) begin 
+                if(instr_funct3[1:0] == 2'b00)      vxsat <= data_in;
+                else if(instr_funct3[1:0]== 2'b01)  vxsat <= data_in | mask;
+                else                                vxsat <= data_in ^ mask;
+                x <= vxsat;  
+            end
+            else if(addr_in == 12'h00A) begin 
+                if(instr_funct3[1:0] == 2'b00) vxrm <= data_in;
+                else if(instr_funct3[1:0] == 2'b01) vxrm <= data_in | mask;
+                else                                vxrm <= data_in ^ mask;
+                x <= vxrm;
+            end 
+            else if(addr_in == 12'h00F) begin
+                if(instr_funct3[1:0] == 2'b00) vcsr <= data_in;
+                else if(instr_funct3[1:0] == 2'b01) vcsr <= data_in | mask;
+                else                                vcsr <= data_in ^ mask;
+                x <= vcsr;
+            end 
+            else if(addr_in == 12'hC20) begin
+                x <= vl;
+            end
+            else if(addr_in == 12'hC21) x <= vtype;
+            else if(addr_in == 12'hC22) x <= vlenb;
+            else                        x <= x;
         end
     end
-    
+
+    // flop the csr_en
+    always_ff @(posedge clk or negedge resetn) begin
+        if(~resetn) csr_en_q <= '0;
+        else csr_en_q <= i_csr_en;
+    end
+
+    assign o_done = csr_en_q & ~i_csr_en;
+
     // updating the vl register
     always_comb begin
         if(vtype[5:3] == 3'b000) num_elem = val >> 3;

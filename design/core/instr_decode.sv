@@ -18,9 +18,10 @@ module instr_decode (
 
     assign opcode = i_instr[6:0];
 
-    typedef enum logic [2:0] {
+    typedef enum logic [3:0] {
         R_TYPE      ,
         I_TYPE      ,
+        CSR_TYPE    ,
         LOAD_TYPE   ,
         S_TYPE      ,
         B_TYPE      ,
@@ -39,6 +40,7 @@ module instr_decode (
             7'b1100011: instr_type = B_TYPE;
             7'b0010111: instr_type = U_TYPE;
             7'b1101111: instr_type = J_TYPE;
+            7'b1110111: instr_type = CSR_TYPE;
         endcase
     end
 

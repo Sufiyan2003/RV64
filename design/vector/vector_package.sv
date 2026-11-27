@@ -12,6 +12,8 @@ package vector_package;
     parameter NUM_REGS=32; // contains the number of registers in a register file
     parameter REG_NUM_WIDTH=$clog2(NUM_REGS);
     
+    parameter NUM_REG_FILES=16;
+    parameter NUM_LANES=1; // for now we will define only 1 lane for simplicity
     // scalar register width
     parameter XLEN=32;
     parameter DATA_WIDTH    = 64;
@@ -19,20 +21,37 @@ package vector_package;
     
     // opcode disassembly (this will be )
     typedef enum logic [6:0] { 
-        VL = 7'b0000_111;
-        VS = 7'b0100_111;
-        OP_V = 7'b1010_111;
-        VSETVLI=7'b1010_111;
+        VL = 7'b0000_111,
+        VS = 7'b0100_111,
+        OP_V = 7'b1010_111
     } opcode_t;
 
 
     // instruction going into the vector processor
     typedef struct packed {
-        logic [REG_NUM_WIDTH-1:0] i_vs1;
-        logic [REG_NUM_WIDTH-1:0] i_vs2;
-        logic [XLEN-1:0]          x1;
+        logic [5:0]               funct6;
+        logic [2:0]               funct3;
+        logic [REG_NUM_WIDTH-1:0] vs1;
+        logic [REG_NUM_WIDTH-1:0] vs2;
+        logic [XLEN-1:0]          rs1;
+        logic [XLEN-1:0]          rs2;
         logic [DATA_WIDTH-1:0]    imm;
         logic [6:0]               opcode;
     } vec_instr_t;
+
+
+    typedef struct packed {
+        logic [31:0] vec_csr_vstart;
+        logic [31:0] vec_csr_vxsat;
+        logic [31:0] vec_csr_vxrm;
+        logic [31:0] vec_csr_vcsr;
+        
+        // VRO registers
+        logic [31:0] vec_csr_vl;
+        logic [31:0] vec_csr_vtype;
+        logic [31:0] vec_csr_vlenb;
+    } vcsr_st;
+
+
 
 endpackage

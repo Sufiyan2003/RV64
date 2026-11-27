@@ -22,9 +22,10 @@ module vec_csr_block #(
     input [XLEN-1:0]    i_AVL           ,
     input               i_csr_en        ,
 
-    output logic [WIDTH-1:0]    x       ,
-    output              o_done          ,
-    output vcsr_st      out_vec_csr
+    // output logic [WIDTH-1:0]    x       ,
+    output vcsr_st      out_vec_csr     ,
+    output              o_done          
+
 );
 
     // ########################################################
@@ -73,32 +74,26 @@ module vec_csr_block #(
                 if(instr_funct3[1:0] == 2'b00)      vstart <= data_in;
                 else if(instr_funct3[1:0] == 2'b01) vstart <= data_in | mask;
                 else                                vstart <= data_in ^ mask;
-                x <= vstart;
+                // x <= vstart;
             end
             else if(addr_in == 12'h009) begin 
                 if(instr_funct3[1:0] == 2'b00)      vxsat <= data_in;
                 else if(instr_funct3[1:0]== 2'b01)  vxsat <= data_in | mask;
                 else                                vxsat <= data_in ^ mask;
-                x <= vxsat;  
+                // x <= vxsat;  
             end
             else if(addr_in == 12'h00A) begin 
                 if(instr_funct3[1:0] == 2'b00) vxrm <= data_in;
                 else if(instr_funct3[1:0] == 2'b01) vxrm <= data_in | mask;
                 else                                vxrm <= data_in ^ mask;
-                x <= vxrm;
+                // x <= vxrm;
             end 
             else if(addr_in == 12'h00F) begin
                 if(instr_funct3[1:0] == 2'b00) vcsr <= data_in;
                 else if(instr_funct3[1:0] == 2'b01) vcsr <= data_in | mask;
                 else                                vcsr <= data_in ^ mask;
-                x <= vcsr;
+                // x <= vcsr;
             end 
-            else if(addr_in == 12'hC20) begin
-                x <= vl;
-            end
-            else if(addr_in == 12'hC21) x <= vtype;
-            else if(addr_in == 12'hC22) x <= vlenb;
-            else                        x <= x;
         end
     end
 

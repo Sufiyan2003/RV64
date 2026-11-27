@@ -11,7 +11,7 @@ module vreg_file #(
 ) (
     input clk                                   ,
     input resetn                                ,
-    input [$clog2(NUM_REGFILES)-1:0] i_mux_sel     ,
+    input [$clog2(NUM_REGFILES)-1:0] i_mux_sel  ,
     input [2:0] i_sew                           ,
     input [31:0] i_write_count                  ,
     input [SEW_MAX_WIDTH-1:0] i_write_val       ,

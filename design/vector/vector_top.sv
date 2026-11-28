@@ -73,7 +73,7 @@ module vector_top #(
         .clk                (clk),
         .resetn             (resetn),
         .instr_funct3       (vec_instruction.funct3),
-        .vtypei             (),
+        .vtypei             (vtypei),
         .i_AVL              (AVL_VAL),
         .addr_in            (reg_num),
         .data_in            (csr_write_in),

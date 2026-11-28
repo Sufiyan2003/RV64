@@ -72,8 +72,33 @@ module vec_tb;
         end    
     endtask
 
+    task vset_i_vl_i(
+        input [31:0] source1_val,
+        input [31:0] source2_val
+    );
+        @(posedge clk) begin
+            i_instr <= {1'b1, 5'b0, 5'b00010, 5'b00001, 3'b111, 5'b00000,7'b1010111};
+            i_instr_valid <= 1;
+            i_rs1 <= 32'hAAAAAAAF;
+            i_rs2 <= {1'b0, 23'b0, 1'b1, 1'b1,3'b000, 3'b001};
+        end
+        @(posedge clk) begin
+            i_instr_valid <= 0;
+            i_instr <= '0;
+            i_rs1 <= '0;
+            i_rs2 <= '0;
+        end
+    endtask
+
+
     task configure_vector_csrs();
         write_csr(32'hDEADBEEF, 12'h008, 5'b00011, 3'b001);
+        wait(vec_unit_busy == 1'b1);
+        wait(vec_unit_busy == 1'b0);
+        vset_i_vl_i(
+            .source1_val('0),
+            .source2_val('0)
+        );
     endtask
 
 

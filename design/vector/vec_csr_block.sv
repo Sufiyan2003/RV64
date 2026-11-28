@@ -13,13 +13,14 @@ module vec_csr_block #(
     input               resetn          ,
 
     // update RO registers
-    input               i_upd_typ       ,
-    input [2:0]         instr_funct3    ,
+    input [XLEN-1:0]    i_AVL           ,
     input [31:0]        vtypei          , // this value will be copied over to the vtype csr
     
+    
+    input [2:0]         instr_funct3    ,
     input [11:0]        addr_in         ,
     input [WIDTH-1:0]   data_in         ,
-    input [XLEN-1:0]    i_AVL           ,
+ 
     input               i_csr_en        ,
 
     // output logic [WIDTH-1:0]    x       ,
@@ -53,9 +54,12 @@ module vec_csr_block #(
 
     // flop this to detect a done situation
     logic csr_en_q;
+    logic [11:0] addr_in_q;
+    logic [2:0] funct3_q; 
+
 
     always_comb begin
-        case (instr_funct3[1:0])
+        case (funct3_q[1:0])
             2'b00: mask = '1;
             default: mask = data_in;
         endcase
@@ -70,40 +74,51 @@ module vec_csr_block #(
             vcsr    <= '0;
         end
         else if(i_csr_en) begin
-            if(addr_in == 12'h008) begin 
-                if(instr_funct3[1:0] == 2'b00)      vstart <= data_in;
-                else if(instr_funct3[1:0] == 2'b01) vstart <= data_in | mask;
+            if(addr_in_q == 12'h008) begin 
+                if(funct3_q[1:0] == 2'b00)      vstart <= data_in;
+                else if(funct3_q[1:0] == 2'b01) vstart <= data_in | mask;
                 else                                vstart <= data_in ^ mask;
                 // x <= vstart;
             end
-            else if(addr_in == 12'h009) begin 
-                if(instr_funct3[1:0] == 2'b00)      vxsat <= data_in;
-                else if(instr_funct3[1:0]== 2'b01)  vxsat <= data_in | mask;
+            else if(addr_in_q == 12'h009) begin 
+                if(funct3_q[1:0] == 2'b00)      vxsat <= data_in;
+                else if(funct3_q[1:0]== 2'b01)  vxsat <= data_in | mask;
                 else                                vxsat <= data_in ^ mask;
                 // x <= vxsat;  
             end
-            else if(addr_in == 12'h00A) begin 
-                if(instr_funct3[1:0] == 2'b00) vxrm <= data_in;
-                else if(instr_funct3[1:0] == 2'b01) vxrm <= data_in | mask;
+            else if(addr_in_q == 12'h00A) begin 
+                if(funct3_q[1:0] == 2'b00) vxrm <= data_in;
+                else if(funct3_q[1:0] == 2'b01) vxrm <= data_in | mask;
                 else                                vxrm <= data_in ^ mask;
                 // x <= vxrm;
             end 
-            else if(addr_in == 12'h00F) begin
-                if(instr_funct3[1:0] == 2'b00) vcsr <= data_in;
-                else if(instr_funct3[1:0] == 2'b01) vcsr <= data_in | mask;
+            else if(addr_in_q == 12'h00F) begin
+                if(funct3_q[1:0] == 2'b00) vcsr <= data_in;
+                else if(funct3_q[1:0] == 2'b01) vcsr <= data_in | mask;
                 else                                vcsr <= data_in ^ mask;
                 // x <= vcsr;
             end 
         end
     end
 
-    // flop the csr_en
+    // flop instruction ins
     always_ff @(posedge clk or negedge resetn) begin
-        if(~resetn) csr_en_q <= '0;
-        else csr_en_q <= i_csr_en;
+        if(~resetn) begin 
+            csr_en_q <= '0; 
+            funct3_q <= '0;
+        end
+        else begin  
+            csr_en_q <= i_csr_en;
+            funct3_q <= instr_funct3;
+        end
     end
 
-    assign o_done = csr_en_q & ~i_csr_en;
+    always_ff @(posedge clk or negedge resetn) begin
+        if(~resetn) addr_in_q <= '0;
+        else addr_in_q <= addr_in;
+    end
+
+    assign o_done = ~csr_en_q & i_csr_en;
 
     // updating the vl register
     always_comb begin
@@ -137,10 +152,7 @@ module vec_csr_block #(
     // writing to the vtype register
     always_ff @(posedge clk or negedge resetn) begin
         if(~resetn) vtype <= '0;
-        else begin
-            if(i_upd_typ)   vtype <= vtypei;
-            else            vtype <= vtype;
-        end
+        else        vtype <= vtypei;
     end
 
     // updating the vlenb register

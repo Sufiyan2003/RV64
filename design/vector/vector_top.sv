@@ -30,6 +30,10 @@ module vector_top #(
     logic [XLEN-1:0] csr_write_in;
     logic [11:0] reg_num;
 
+    logic [XLEN-1:0] AVL_VAL;
+    logic [XLEN-1:0] vtypei;
+
+
     // TODO: need to figure out how this thing will control chaining
     // #########################################
     // ###       Vector Instr Decoder        ###
@@ -45,15 +49,18 @@ module vector_top #(
         .i_instr_valid          (i_instr_valid),
         .vec_csr_written        (csr_done),
         .en_vec_csr             (csr_en),
+        .scalar_out             (csr_write_in),
         .o_csr_val              (csr),
+        .reg_num                (reg_num),
         .in_vec_csrs            (vector_csr_val),
         .o_vec_unit_busy        (vec_unit_busy),
         .o_instr                (vec_instruction),
         .i_alu_done             (),
         .i_alu_free             (),
         .i_csr_done             (),
-        .vtypei                 (),
-        .o_load_alu             ()
+        .vtypei                 (vtypei),
+        .o_load_alu             (),
+        .o_AVL                  (AVL_VAL)
     );
 
 
@@ -65,9 +72,9 @@ module vector_top #(
     vec_csr_block  vcsr_blk (
         .clk                (clk),
         .resetn             (resetn),
-        .i_upd_typ          (),
-        .instr_funct3       (),
+        .instr_funct3       (vec_instruction.funct3),
         .vtypei             (),
+        .i_AVL              (AVL_VAL),
         .addr_in            (reg_num),
         .data_in            (csr_write_in),
         .i_csr_en           (csr_en),

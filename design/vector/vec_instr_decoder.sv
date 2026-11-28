@@ -32,6 +32,10 @@ module vec_instr_decoder #(
 
     input               i_csr_done          ,
     output logic [31:0] vtypei              ,
+
+    output [XLEN-1:0]   scalar_out          ,
+    output [11:0]       reg_num             ,
+    output [XLEN-1:0]   o_AVL               ,
     output              o_load_alu 
 );
 
@@ -41,7 +45,7 @@ module vec_instr_decoder #(
     // storing the necessary context for starting an instruction
     logic [31:0] curr_instr ;
     logic write_to_alu      ;
-    opcode_t     instr_opcode;
+    logic [6:0]     instr_opcode;
 
     logic [XLEN-1:0] rs1_val;
     logic [XLEN-1:0] rs2_val;
@@ -54,8 +58,10 @@ module vec_instr_decoder #(
     logic [4:0]     uimm;
 
     logic [4:0] scalar_reg;
-    logic [XLEN-1:0] scalar_out;
     logic [11:0] csr_num;
+
+    logic [XLEN-1:0] AVL;
+
 
     // Vector top level decoder deceiding on what instruction it is currently processing
     always_ff @( posedge clk or negedge resetn ) begin
@@ -67,7 +73,7 @@ module vec_instr_decoder #(
                 rs2_val <= i_rs2_val; 
             end
             else begin
-                curr_instr <= curr_instr;
+                curr_instr <= '0;
                 rs1_val <= rs1_val;
                 rs2_val <= rs2_val; 
             end
@@ -81,6 +87,8 @@ module vec_instr_decoder #(
     assign uimm         = curr_instr[19:15]     ;
     assign scalar_reg   = curr_instr[11:7]      ; // this will be the output to the scalar reg
     assign csr_num      = curr_instr[31:20]     ;
+    assign reg_num      = csr_num               ;
+
 
     // code to clear the vector unit busy once the execution unit is done
     // TODO: need to update it to make it work with more than one operation
@@ -91,7 +99,12 @@ module vec_instr_decoder #(
                 // 7'b0000111:
                 // 7'b0000111:
                 // 7'b0000111:
-                // this is the csr instructions
+                7'b1010111: begin
+                    if(~vec_csr_written)    vec_unit_busy <= 1'b1;
+                    else                    vec_unit_busy <= 1'b0; 
+                end     
+
+                // these are the ZiCSR instructions
                 7'b1110111: begin
                     if(~vec_csr_written) begin    
                         vec_unit_busy <= 1'b1; 
@@ -101,6 +114,7 @@ module vec_instr_decoder #(
                         vec_unit_busy <= 1'b0;
                     end
                 end
+                default: vec_unit_busy <= '0; // default state when there is no instruction
             endcase
         end
     end
@@ -109,35 +123,13 @@ module vec_instr_decoder #(
 
     // these need to be done combinationally as this will be held till the instruction
     // has finished execution
-    always_comb begin
-        case (instr_opcode)
-            // 7'b0000111:
-            // 7'b0100111:
-            7'b1010111: begin
-                // this is the vset{i}vl{i} route it to the csr register block
-                if(funct3 == 3'b111) begin
-                    if(curr_instr[31] == 0) begin
-                        vtypei = {21'b0,zimm[10:0]};
-                    end
-                    else begin
-                        if(curr_instr[30:25] == '0) vtypei = rs2_val;
-                        else                vtypei = {22'b0, zimm[9:0]};
-                    end
-                end
-                else begin
-                    // this means its some other regular instruction
-                end
-            end
-             
-        endcase
-        // if its an arithmetic instruction
-        o_instr.funct6 = curr_instr[31:25];
-        o_instr.funct3 = curr_instr[14:12];
-        o_instr.vs1 = curr_instr[19:15];
-        o_instr.vs2 = curr_instr[24:20];
-        o_instr.rs1 = curr_instr[19:15];
-        o_instr.imm = curr_instr[19:15]; 
-    end
+    assign o_instr.funct6 = curr_instr[31:25];
+    assign o_instr.funct3 = curr_instr[14:12];
+    assign o_instr.vs1 = curr_instr[19:15];
+    assign o_instr.vs2 = curr_instr[24:20];
+    assign o_instr.rs1 = curr_instr[19:15];
+    assign o_instr.imm = curr_instr[19:15]; 
+
 
     // writing to the alu block
     always_ff @(posedge clk or negedge resetn) begin
@@ -155,14 +147,14 @@ module vec_instr_decoder #(
     always_ff @(posedge clk or negedge resetn) begin
         if(~resetn) en_vec_csr <= '0;
         else  begin
-            if(instr_opcode == 7'b1110111 && vec_csr_written) en_vec_csr <= 1'b1;
+            if(instr_opcode == 7'b1110111) en_vec_csr <= 1'b1; 
             else en_vec_csr <= 1'b0;
         end
     end
 
     // managing the output coming from the csr block
     always_ff @(posedge clk or negedge resetn) begin
-        if(~resetn) scalar_out <= '0;
+        if(~resetn) o_csr_val <= '0;
         else begin
             if(vec_csr_written) begin
                 case (csr_num)
@@ -181,8 +173,39 @@ module vec_instr_decoder #(
     end
 
 
+    // to lock in the AVL value
+    // NOTE: this code will simplify on integration because funct3 with no 111 doesnt even make it 
+    // into this RTL
+    always_ff @(posedge clk or negedge resetn) begin
+        if(~resetn) begin 
+            AVL <= '0;
+            vtypei <= '0; 
+        end
+        else begin
+            if(instr_opcode == 7'b1010111 && funct3 == 3'b111) begin
+                if(~curr_instr[31]) begin 
+                    AVL <= rs1_val; 
+                    vtypei = {21'b0,zimm[10:0]};
+                end
+                else begin
+                    if(curr_instr[30:25] == '0) begin 
+                        AVL <= rs1_val; 
+                        vtypei = rs2_val;
+                    end
+                    else  begin 
+                        AVL <= {27'h0, uimm}; 
+                        vtypei = {22'b0, zimm[9:0]};
+                    end
+                end
+            end
+        end
+    end
+
+
     assign o_vec_unit_busy = vec_unit_busy;
 
     assign o_load_alu = write_to_alu;
+    assign scalar_out = rs1_val;
+    assign o_AVL = AVL;
     
 endmodule

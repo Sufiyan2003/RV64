@@ -1,72 +1,70 @@
 /*------------------------------------------------------------------------------
 -- Author: Muhammad Sufiyan Sadiq 
--- Date: 20_11_2026
--- Description: This is the controller for the ALU Execution Unit and this will
--- be responsible.
+-- Date: 29_11_2026
+-- Description: This is the control decoder for the ALU, it will be used to flop
+-- the current instructions opcodes and funct3, once sets the alu will start working
+-- on the operands
 ------------------------------------------------------------------------------*/
 
+import vector_package::*;
 module alu_control_seqr
 (
-    input clk                   ,
-    input resetn                ,
-    input i_instr               ,
-    input load                  ,
-    output o_alu_free           ,
-    input vec_instr_t i_instr
+    input                       clk              ,
+    input                       resetn           ,
+    input                       load             ,
+    output                      o_alu_free       ,
+
+    // the sources to the vector register file
+    output [4:0]                o_vec_source1    ,
+    output [4:0]                o_vec_source2    ,
+    output [5:0]                o_funct6         ,
+    output [SEW_MAX_WIDTH-1:0]  o_immediate      ,
+    output [SEW_MAX_WIDTH-1:0]  o_x_val          ,
+    input vec_instr_t i_instr   
 );
 
-    logic vec_instr_t pending_instr;
+    logic vec_instr_t pending_instr             ;
 
     // v1 arbitration
-    logic [63:0] immediate  ;
-    logic [63:0] vs1        ;
-    logic [63:0] rs1        ;
-    logic [1:0 ] v1_sel     ;
+    logic [63:0] vs1                            ;
+    logic [63:0] rs1                            ;
+    logic [1:0 ] v1_sel                         ;
 
-    logic [63:0] v1_operand ;
-    logic [63:0] v2_operand ;
+    logic [4:0] vec_source_1                    ;
+    logic [4:0] vec_source_2                    ;
 
-    // block to load into the register
+    // temporary registers
+    logic [5:0]                 funct6          ;
+    logic [6:0]                 opcode          ;  
+    logic [SEW_MAX_WIDTH-1:0]   immediate       ;
+
+    assign o_funct6 = funct6                    ;
+    assign o_immediate = immediate              ;
+
+    // this block is to store the instruction details to pass to the ALU
     always_ff @(posedge clk or negedge resetn) begin
         if(~resetn) begin
-            pending_instr <= '0;
+            funct6 <= '0;
+            opcode <= '0;
         end
         else begin
-            if(load) pending_instr <= i_instr;
-            else pending_instr <= pending_instr;
+            if(load) begin
+                funct6 <= i_instr.funct6;
+                opcode <= i_instr.opcode;
+                
+            end
+            else begin
+                funct6 <= funct6;
+                opcode <= opcode;
+            end
         end
     end
 
 
+    // need to have a partial decoder here to sign extend the immediate values 
+    
 
-
-    // immediate extender
-
-    // need to have a counter present to check which element is being processed
-
-    // need to have a mux select to select the second element to be used
-    mux_3_to_1 #(
-        .XLEN(64)
-    ) mux3(
-        .x          (vs1)           ,
-        .y          (rs1)           ,
-        .z          (immediate)     ,
-        .select     (v1_sel)        ,
-        .out        (v1_operand)
-    );
-
-
-    /**********************************************
-           ALU (reused from the scalar core)
-    ***********************************************/
-    ALU #(
-        .XLEN(64)
-    ) vec_alu(
-        .in1        (),
-        .in2        (),
-        .ALUCtrl    (),
-        .Result     ()
-    )
+    // need to have a counter available to check if the operation is finished or not
 
 
 endmodule

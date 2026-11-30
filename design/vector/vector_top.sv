@@ -34,6 +34,23 @@ module vector_top #(
     logic [XLEN-1:0] vtypei;
 
 
+    /*   Alu signal lists   */
+    logic [SEW_MAX_WIDTH-1:0] v2_reg_val    ;
+    logic [SEW_MAX_WIDTH-1:0] x2_reg_val    ;
+    logic [SEW_MAX_WIDTH-1:0] imm_val       ; 
+    logic [SEW_MAX_WIDTH-1:0] alu_elem_2    ;
+    logic [SEW_MAX_WIDTH-1:0] imm_val       ;
+
+    logic [SEW_MAX_WIDTH-1:0] v1_reg_val    ;
+    logic [SEW_MAX_WIDTH-1:0] alu_elem_1    ;
+    logic                     alu_vld_op    ;
+    logic                     alu_vld       ;
+
+    logic [SEW_MAX_WIDTH-1:0] alu_result;
+
+
+
+
     // TODO: need to figure out how this thing will control chaining
     // #########################################
     // ###       Vector Instr Decoder        ###
@@ -83,8 +100,100 @@ module vector_top #(
     );
 
 
+    // #########################################
+    // ###       Vector Register File        ###
+    // #########################################
+    vreg_file #(
+        .NUM_REG_FILES(16),
+        .SEW_MAX_WIDTH(64)
+    ) vec_reg(
+        .clk                (clk),
+        .resetn             (resetn),
+        .i_sew              (vector_csr_val.vtype[5:3]),
+        .i_v1               (),
+        .i_v2               (),
+        .i_vd               (),
+        .i_reg_write        (),
+        .i_reg_start        (),
+        .i_stop_write       ()
+    );
+
     //TODO: declare other execution units
 
 
+    // Mux layer to feed into the ALU unit
+
+    /**
+                ALU Units
+    */
+
+    alu_control_seqr alu_controller(
+        .clk                (clk),
+        .resetn             (resetn),
+        .load               (),
+        .o_alu_free         (),
+        .o_vec_source1      (),
+        .o_vec_source2      (),
+        .o_vec_dest         (),
+        .o_funct6           (),
+        .o_immediate        (),
+        .o_x_val            (),
+        .i_instr            ()
+    );
+
+
+    // element 2 selector, its output feeds into the ALU execution portion
+    mux_4_to_1 # (
+        .XLEN(SEW_MAX_WIDTH)
+    )alu_elem_mux_2(
+        .a          (v2_reg_val)            ,
+        .b          (x2_reg_val)            ,
+        .c          (imm_val)               ,
+        .d          ('0)                    , // inject null values
+        .select     ()                      , // comes from the alu sequencer
+        .out        (alu_elem_2)
+    );
+
+    mux_2_to_1 #(
+        .XLEN(SEW_MAX_WIDTH)
+    ) alu_elem_mux_1(
+        .x          (v1_reg_val)            ,
+        .y          ('0)                    ,
+        .select     ()                      , // disable the execution
+        .out        (alu_elem_1)
+    );
+
+
+    mux_2_to_1 #(
+        .XLEN(1)
+    ) valid_op_mux(
+        .x          (alu_vld_op)            ,
+        .y          ('0)                    ,
+        .select     ()                      , // disable the execution (invalidate incoming counters)
+        .out        (alu_vld)
+    );
+
+
+
+    // flop the immediate value
+    always_ff @(posedge clk or negedge resetn) begin
+        if(~resetn) begin
+            imm_val <= '0;
+        end
+        else begin
+            imm_val <= '0;
+        end
+    end
+
+
+
+    // Execution Unit
+    alu_pu VEC_EXEC(
+        .in1        (alu_elem_1),
+        .in2        (alu_elem_2),
+        .funct6     (),
+        .i_sew      (vector_csr_val.vec_csr_vtype[5:3]),
+        .Result     (alu_result)
+    );
 
 endmodule

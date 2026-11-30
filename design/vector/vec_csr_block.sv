@@ -99,6 +99,9 @@ module vec_csr_block #(
                 // x <= vcsr;
             end 
         end
+        else begin
+            // need to have logic here to increment vstart from some execution units
+        end
     end
 
     // flop instruction ins

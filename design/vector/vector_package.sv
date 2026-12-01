@@ -17,6 +17,7 @@ package vector_package;
     // scalar register width
     parameter XLEN=32;
     parameter DATA_WIDTH    = 64;
+    parameter SEW_MAX_WIDTH = 64;
     
     
     // opcode disassembly (this will be )

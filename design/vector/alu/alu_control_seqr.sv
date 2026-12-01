@@ -23,7 +23,7 @@ module alu_control_seqr
     input vec_instr_t i_instr   
 );
 
-    logic vec_instr_t pending_instr             ;
+    vec_instr_t pending_instr                   ;
 
     // v1 arbitration
     logic [63:0] vs1                            ;

@@ -34,9 +34,9 @@ module alu_pu (
                 end 
                 else begin
                     case (i_sew)
-                        3'b000: Result  = {(SEW_MAX_WIDTH-9){temp[7]}, temp[7:0]};
-                        3'b001: Result = {(SEW_MAX_WIDTH-17){temp[15]}, temp[15:0]};
-                        3'b010: Result = {(SEW_MAX_WIDTH-33){temp[31]}, temp[31:0]};
+                        3'b000: Result  = {{(SEW_MAX_WIDTH-9){temp[7]}}, temp[7:0]};
+                        3'b001: Result = {{(SEW_MAX_WIDTH-17){temp[15]}}, temp[15:0]};
+                        3'b010: Result = {{(SEW_MAX_WIDTH-33){temp[31]}}, temp[31:0]};
                         3'b011: Result = temp;
                         default: Result = temp;
                     endcase
@@ -50,9 +50,9 @@ module alu_pu (
                 end
                 else begin
                     case (i_sew)
-                        3'b000: Result  = {(SEW_MAX_WIDTH-9){temp[7]}, temp[7:0]};
-                        3'b001: Result = {(SEW_MAX_WIDTH-17){temp[15]}, temp[15:0]};
-                        3'b010: Result = {(SEW_MAX_WIDTH-33){temp[31]}, temp[31:0]};
+                        3'b000: Result  = {{(SEW_MAX_WIDTH-9){temp[7]}}, temp[7:0]};
+                        3'b001: Result = {{(SEW_MAX_WIDTH-17){temp[15]}}, temp[15:0]};
+                        3'b010: Result = {{(SEW_MAX_WIDTH-33){temp[31]}}, temp[31:0]};
                         3'b011: Result = temp;
                         default: Result = temp;
                     endcase
@@ -60,7 +60,7 @@ module alu_pu (
             end
             6'b001_001: Result = in1 & in2;
             6'b001_010: Result = in1 | in2;
-            6'b001_011: Result = in ^ in2;
+            6'b001_011: Result = in1 ^ in2;
         endcase
     end
 

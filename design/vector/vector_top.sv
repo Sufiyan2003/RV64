@@ -39,14 +39,13 @@ module vector_top #(
     logic [SEW_MAX_WIDTH-1:0] x2_reg_val    ;
     logic [SEW_MAX_WIDTH-1:0] imm_val       ; 
     logic [SEW_MAX_WIDTH-1:0] alu_elem_2    ;
-    logic [SEW_MAX_WIDTH-1:0] imm_val       ;
 
     logic [SEW_MAX_WIDTH-1:0] v1_reg_val    ;
     logic [SEW_MAX_WIDTH-1:0] alu_elem_1    ;
     logic                     alu_vld_op    ;
     logic                     alu_vld       ;
 
-    logic [SEW_MAX_WIDTH-1:0] alu_result;
+    logic [SEW_MAX_WIDTH-1:0] alu_result    ;
 
 
 
@@ -109,7 +108,7 @@ module vector_top #(
     ) vec_reg(
         .clk                (clk),
         .resetn             (resetn),
-        .i_sew              (vector_csr_val.vtype[5:3]),
+        .i_sew              (vector_csr_val.vec_csr_vtype[5:3]),
         .i_v1               (),
         .i_v2               (),
         .i_vd               (),

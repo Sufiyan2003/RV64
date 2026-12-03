@@ -16,3 +16,16 @@ python -c "import torch, transformers; print(torch.__version__, transformers.__v
 if this gives error:
     winget install Microsoft.VCRedist.2015+.x64 (run this in powershell)
 
+
+To compile the C code you can use the following command
+
+riscv-none-elf-gcc -O2 -march=rv64gcv_zbkb_zbkc_zbkx_zknd_zkne_zknh_zvkn -mabi=lp64d test.c -o test.elf
+
+in order to see the output what can we see
+
+# compile only, no link: the object file has just your functions
+riscv-none-elf-gcc -O2 -march=rv64gcv_zbkb_zbkc_zbkx_zknd_zkne_zknh_zvkn -mabi=lp64d -c test.c -o test.o
+riscv-none-elf-objdump -d test.o
+
+# or, from the full ELF, one function at a time
+riscv-none-elf-objdump -d test.elf --disassemble=vadd

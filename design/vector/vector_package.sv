@@ -30,14 +30,15 @@ package vector_package;
 
     // instruction going into the vector processor
     typedef struct packed {
-        logic [5:0]               funct6;
-        logic [2:0]               funct3;
-        logic [REG_NUM_WIDTH-1:0] vs1;
-        logic [REG_NUM_WIDTH-1:0] vs2;
-        logic [XLEN-1:0]          rs1;
-        logic [XLEN-1:0]          rs2;
-        logic [DATA_WIDTH-1:0]    imm;
-        logic [6:0]               opcode;
+        logic [5:0]               funct6    ;
+        logic [2:0]               funct3    ;
+        logic [REG_NUM_WIDTH-1:0] vs1       ;
+        logic [REG_NUM_WIDTH-1:0] vs2       ;
+        logic [REG_NUM_WIDTH-1:0] vd        ;
+        logic [XLEN-1:0]          rs1       ;
+        logic [XLEN-1:0]          rs2       ;
+        logic [DATA_WIDTH-1:0]    imm       ;
+        logic [6:0]               opcode    ;
     } vec_instr_t;
 
 

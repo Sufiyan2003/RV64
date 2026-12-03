@@ -2,21 +2,22 @@
 -- Author: Muhammad Sufiyan Sadiq
 -- Date: 20_11_2026
 -- Description: This is the vector top  
+-- TODO: Later to be named Lane top (currently constructing the lane arch)
 ------------------------------------------------------------------------------*/
 
 import vector_package::*;
 module vector_top #(
     parameter SEW_MAX_WIDTH=64
 )(
-    input clk,
-    input resetn,
+    input               clk                  ,
+    input               resetn               ,
     
     // the info coming from the scalar core
-    input [31:0] i_instr,
-    input [XLEN-1:0] i_rs1  ,
-    input [XLEN-1:0] i_rs2 ,
-    input i_instr_valid     ,
-    output vec_unit_busy    
+    input [31:0]        i_instr             ,
+    input [XLEN-1:0]    i_rs1               ,
+    input [XLEN-1:0]    i_rs2               ,
+    input               i_instr_valid       ,
+    output              vec_unit_busy    
 
 );
 
@@ -46,7 +47,17 @@ module vector_top #(
     logic                     alu_vld       ;
 
     logic [SEW_MAX_WIDTH-1:0] alu_result    ;
+    logic                     instr_alu_load;
 
+    
+    vec_instr_t alu_signals                 ;
+    logic       dis_alu_write               ;
+    logic       alu_valid_out               ;
+    logic [1:0] vreg_src1_sel;
+    logic [1:0] vreg_src2_sel;
+    logic [4:0] vd_val  ;
+
+    logic alu_done;
 
 
 
@@ -57,25 +68,28 @@ module vector_top #(
     vec_instr_decoder #(
         .SEW_MAX_WIDTH(SEW_MAX_WIDTH)
     ) vec_dec(
-        .clk                    (clk),
-        .resetn                 (resetn),
-        .i_instruction          (i_instr),
-        .i_rs1_val              (i_rs1),
-        .i_rs2_val              (i_rs2),
-        .i_instr_valid          (i_instr_valid),
-        .vec_csr_written        (csr_done),
-        .en_vec_csr             (csr_en),
-        .scalar_out             (csr_write_in),
-        .o_csr_val              (csr),
-        .reg_num                (reg_num),
-        .in_vec_csrs            (vector_csr_val),
-        .o_vec_unit_busy        (vec_unit_busy),
-        .o_instr                (vec_instruction),
-        .i_alu_done             (),
-        .i_alu_free             (),
-        .i_csr_done             (),
-        .vtypei                 (vtypei),
-        .o_load_alu             (),
+        .clk                    (clk)               ,
+        .resetn                 (resetn)            ,
+        .i_instruction          (i_instr)           ,
+        .i_rs1_val              (i_rs1)             ,
+        .i_rs2_val              (i_rs2)             ,
+        .i_instr_valid          (i_instr_valid)     ,
+        .vec_csr_written        (csr_done)          ,
+        .en_vec_csr             (csr_en)            ,
+        .scalar_out             (csr_write_in)      ,
+        .o_csr_val              (csr)               ,
+        .reg_num                (reg_num)           ,
+        .in_vec_csrs            (vector_csr_val)    ,
+        .o_vec_unit_busy        (vec_unit_busy)     ,
+        .o_instr                (vec_instruction)   ,
+        .i_alu_free             (alu_done)          ,
+        .vtypei                 (vtypei)            ,
+        .o_load_alu             (instr_alu_load)    ,
+
+        // mux selection line
+        .o_vreg_file_op1        (vreg_src1_sel)     ,
+        .o_vreg_file_op2        (vreg_src2_sel)     ,
+        .o_vdest_sel            ()                  ,
         .o_AVL                  (AVL_VAL)
     );
 
@@ -99,99 +113,116 @@ module vector_top #(
     );
 
 
+    // need to have a mux to deceide where the input is coming from (managed by the instr decoder)    
+    /*************************************************
+        Mux layer to deceide which operands will be
+        forwarded to the execution units
+    **************************************************/
+
+    logic [4:0] v1_source   ;
+    logic [4:0] v2_source   ;
+    logic [4:0] vd_dest     ;
+    logic alu_wr_to_reg     ;
+
+    logic [SEW_MAX_WIDTH-1:0] alu_immediate_q;
+    logic [SEW_MAX_WIDTH-1:0] imm_q;
+
+    // register the alu immediate coming from the control sequencer
+    always_ff @(posedge clk or negedge resetn) begin
+        if(~resetn) alu_immediate_q <= '0;
+        else        alu_immediate_q <= alu_signals.imm;
+    end
+
+
+    always_comb begin
+        case (vreg_src1_sel)
+            2'b00: v1_source = alu_signals.vs1;
+            2'b01: v1_source = 0;
+            2'b10: v1_source = 0;
+            2'b11: v1_source = 0;
+        endcase
+    end
+
+    always_comb begin
+        case (vreg_src2_sel)
+            2'b00: v2_source = alu_signals.vs2;
+            2'b01: v2_source = 0;
+            2'b10: v2_source = 0;
+            2'b11: v2_source = 0;
+        endcase
+    end
+
+    // always_comb begin
+    //     case(vreg_dest_sel)
+    //         2'b00: vd_dest = alu_signals.vd;
+    //         2'b01: vd_dest = 0;
+    //         2'b10: vd_dest = 0;
+    //         2'b11: vd_dest = 0;
+    //     endcase
+    // end
+
+
+
+
+
     // #########################################
     // ###       Vector Register File        ###
     // #########################################
-    vreg_file #(
-        .NUM_REG_FILES(16),
-        .SEW_MAX_WIDTH(64)
-    ) vec_reg(
-        .clk                (clk),
-        .resetn             (resetn),
-        .i_sew              (vector_csr_val.vec_csr_vtype[5:3]),
-        .i_v1               (),
-        .i_v2               (),
-        .i_vd               (),
-        .i_reg_write        (),
-        .i_reg_start        (),
-        .i_stop_write       ()
+    logic [SEW_MAX_WIDTH-1:0] v2_op;
+    logic [SEW_MAX_WIDTH-1:0] v1_op;
+
+    vreg_file vec_reg(
+        .clk                (clk)                                   ,
+        .resetn             (resetn)                                ,
+        .i_sew              (vector_csr_val.vec_csr_vtype[5:3])     ,
+        .i_v1               (v1_source)                             ,
+        .i_v2               (v2_source)                             ,
+        .i_vd               (alu_signals.vd)                        ,
+        .i_reg_write        ()                                      ,
+        .i_reg_start        ()                                      ,
+        .i_stop_write       ()                                      ,
+        .o_v1               (v1_op)                                 ,
+        .o_v2               (v2_op)
     );
-
-    //TODO: declare other execution units
-
-
-    // Mux layer to feed into the ALU unit
 
     /**
                 ALU Units
     */
 
+    // instantiate a mux which can take out the disable signals 
     alu_control_seqr alu_controller(
-        .clk                (clk),
-        .resetn             (resetn),
-        .load               (),
-        .o_alu_free         (),
-        .o_vec_source1      (),
-        .o_vec_source2      (),
-        .o_vec_dest         (),
-        .o_funct6           (),
-        .o_immediate        (),
-        .o_x_val            (),
-        .i_instr            ()
+        .clk                (clk)                       ,
+        .resetn             (resetn)                    ,
+        .load               (instr_alu_load)            ,
+        .o_alu_free         (alu_done)                  ,
+        .vl                 (vector_csr_val.vec_csr_vl) ,
+        .o_alu_dec          (alu_signals)               ,
+        .o_dis_reg_wr       (dis_alu_write)             ,
+        .i_alu_valid_out    (alu_valid_out)             ,
+        .alu_write_to_reg   (alu_wr_to_reg)             ,
+        .i_instr            (vec_instruction)
     );
 
 
     // element 2 selector, its output feeds into the ALU execution portion
-    mux_4_to_1 # (
-        .XLEN(SEW_MAX_WIDTH)
-    )alu_elem_mux_2(
-        .a          (v2_reg_val)            ,
-        .b          (x2_reg_val)            ,
-        .c          (imm_val)               ,
-        .d          ('0)                    , // inject null values
-        .select     ()                      , // comes from the alu sequencer
-        .out        (alu_elem_2)
-    );
+    logic                       alu_elem2_sel;
+    logic [SEW_MAX_WIDTH-1:0]   alu_second_val;
 
-    mux_2_to_1 #(
-        .XLEN(SEW_MAX_WIDTH)
-    ) alu_elem_mux_1(
-        .x          (v1_reg_val)            ,
-        .y          ('0)                    ,
-        .select     ()                      , // disable the execution
-        .out        (alu_elem_1)
-    );
-
-
-    mux_2_to_1 #(
-        .XLEN(1)
-    ) valid_op_mux(
-        .x          (alu_vld_op)            ,
-        .y          ('0)                    ,
-        .select     ()                      , // disable the execution (invalidate incoming counters)
-        .out        (alu_vld)
-    );
-
-
-
-    // flop the immediate value
-    always_ff @(posedge clk or negedge resetn) begin
-        if(~resetn) begin
-            imm_val <= '0;
-        end
-        else begin
-            imm_val <= '0;
-        end
+    // vs2 operand selection block
+    always_comb begin
+        case (alu_elem2_sel)
+            0: alu_second_val = v2_op;
+            1: alu_second_val = alu_immediate_q;
+        endcase
     end
-
 
 
     // Execution Unit
     alu_pu VEC_EXEC(
-        .in1        (alu_elem_1),
-        .in2        (alu_elem_2),
-        .funct6     (),
-        .i_sew      (vector_csr_val.vec_csr_vtype[5:3]),
+        .in1        (v1_op)                             ,
+        .in2        (alu_second_val)                    ,
+        .funct6     (alu_signals.funct6)                ,
+        .i_sew      (vector_csr_val.vec_csr_vtype[5:3]) ,
         .Result     (alu_result)
     );
 

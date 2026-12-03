@@ -9,60 +9,89 @@
 import vector_package::*;
 module alu_control_seqr
 (
-    input                       clk              ,
-    input                       resetn           ,
-    input                       load             ,
-    output                      o_alu_free       ,
+    input                       clk                 ,
+    input                       resetn              ,
+    input                       load                ,
+    output                      o_alu_free          ,
+    input  [XLEN-1:0]           vl                  ,
+    output vec_instr_t          o_alu_dec           ,
+    output                      o_dis_reg_wr        ,
+    input                       i_alu_valid_out     ,
+    output logic                alu_write_to_reg    ,
 
-    // the sources to the vector register file
-    output [4:0]                o_vec_source1    ,
-    output [4:0]                o_vec_source2    ,
-    output [5:0]                o_funct6         ,
-    output [SEW_MAX_WIDTH-1:0]  o_immediate      ,
-    output [SEW_MAX_WIDTH-1:0]  o_x_val          ,
-    input vec_instr_t i_instr   
+    input vec_instr_t           i_instr   
 );
 
     vec_instr_t pending_instr                   ;
 
-    // v1 arbitration
-    logic [63:0] vs1                            ;
-    logic [63:0] rs1                            ;
-    logic [1:0 ] v1_sel                         ;
 
-    logic [4:0] vec_source_1                    ;
-    logic [4:0] vec_source_2                    ;
+    assign o_alu_dec = pending_instr            ;
 
-    // temporary registers
-    logic [5:0]                 funct6          ;
-    logic [6:0]                 opcode          ;  
-    logic [SEW_MAX_WIDTH-1:0]   immediate       ;
-
-    assign o_funct6 = funct6                    ;
-    assign o_immediate = immediate              ;
+    // use a counter to keep track of how many values are left to be processed
+    logic [XLEN-1:0]    cnt                     ;
+    logic               reg_write_dis           ;
+    logic [XLEN-1:0]    reg_incr                ;
+    logic               vreg_fin                ;
 
     // this block is to store the instruction details to pass to the ALU
     always_ff @(posedge clk or negedge resetn) begin
         if(~resetn) begin
-            funct6 <= '0;
-            opcode <= '0;
+            pending_instr.funct6  <= '0;
+            pending_instr.opcode  <= '0;
+            pending_instr.rs1     <= '0;
+            pending_instr.vs1     <= '0;
+            pending_instr.vs2     <= '0;
+            pending_instr.vd      <= '0;
+            reg_incr              <= '0;
         end
         else begin
             if(load) begin
-                funct6 <= i_instr.funct6;
-                opcode <= i_instr.opcode;
-                
+                pending_instr.funct6    <= i_instr.funct6   ;
+                pending_instr.opcode    <= i_instr.opcode   ;
+                pending_instr.rs1       <= i_instr.rs1      ;
+                pending_instr.vs1       <= i_instr.vs1      ;
+                pending_instr.vs2       <= i_instr.vs2      ;
+                pending_instr.vd        <= i_instr.vd       ;
+                pending_instr.imm       <= i_instr.imm      ;
             end
             else begin
-                funct6 <= funct6;
-                opcode <= opcode;
+                pending_instr.funct6    <= pending_instr.funct6 ;
+                pending_instr.opcode    <= pending_instr.opcode ;
+                pending_instr.rs1       <= pending_instr.rs1    ;
+                pending_instr.vs1       <= pending_instr.vs1    ;
+                pending_instr.vs2       <= pending_instr.vs2    ;
+                pending_instr.vd        <= pending_instr.vd     ;
+                pending_instr.imm       <= pending_instr.imm    ;
             end
         end
     end
 
+    // blocks need to drive write vector reg file
+    always_comb begin
+        if(i_alu_valid_out && (cnt != vl))  alu_write_to_reg = 1;
+        else                                alu_write_to_reg = 0;
+    end
 
-    // need to have a partial decoder here to sign extend the immediate values 
-    
+    always_ff @( posedge clk or negedge resetn ) begin
+        if(~resetn) begin
+            cnt <= '0               ;
+            reg_write_dis <= '0     ;
+        end
+        else begin
+            if(load) begin 
+                cnt <= '0           ;
+            end
+            else begin
+                if(i_alu_valid_out) cnt <= cnt + 1  ;
+                else                cnt <= cnt      ;
+            end
+        end
+    end
+
+    // need a block to somehow make sure the the LMUL is sufficient
+    assign vreg_fin     = (cnt == vl)       ;
+    assign o_alu_free   = vreg_fin;
+    assign o_dis_reg_wr = reg_write_dis     ;
 
     // need to have a counter available to check if the operation is finished or not
 

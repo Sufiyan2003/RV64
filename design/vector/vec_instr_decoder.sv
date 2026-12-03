@@ -27,16 +27,18 @@ module vec_instr_decoder #(
     output vec_instr_t  o_instr             ,
     
     // signals coming from small controllers
-    input               i_alu_done          ,
     input               i_alu_free          ,
-
-    input               i_csr_done          ,
     output logic [31:0] vtypei              ,
 
     output [XLEN-1:0]   scalar_out          ,
     output [11:0]       reg_num             ,
     output [XLEN-1:0]   o_AVL               ,
-    output              o_load_alu 
+    output              o_load_alu          ,
+    output logic [4:0]  o_vdest_sel          ,
+
+    // control signals to orchestrate the vector units
+    output [1:0] o_vreg_file_op1            ,
+    output [1:0] o_vreg_file_op2            
 );
 
     logic [5:0] funct6;
@@ -123,12 +125,12 @@ module vec_instr_decoder #(
 
     // these need to be done combinationally as this will be held till the instruction
     // has finished execution
-    assign o_instr.funct6 = curr_instr[31:25];
-    assign o_instr.funct3 = curr_instr[14:12];
-    assign o_instr.vs1 = curr_instr[19:15];
-    assign o_instr.vs2 = curr_instr[24:20];
-    assign o_instr.rs1 = curr_instr[19:15];
-    assign o_instr.imm = curr_instr[19:15]; 
+    assign o_instr.funct6   = curr_instr[31:25];
+    assign o_instr.funct3   = curr_instr[14:12];
+    assign o_instr.vs1      = curr_instr[19:15];
+    assign o_instr.vs2      = curr_instr[24:20];
+    assign o_instr.rs1      = curr_instr[19:15];
+    assign o_instr.imm      = curr_instr[19:15]; 
 
 
     // writing to the alu block
@@ -176,10 +178,16 @@ module vec_instr_decoder #(
     // to lock in the AVL value
     // NOTE: this code will simplify on integration because funct3 with no 111 doesnt even make it 
     // into this RTL
+    logic [1:0] vec_reg_sel_src_1;
+    logic [1:0] vec_reg_sel_src_2;
+
     always_ff @(posedge clk or negedge resetn) begin
         if(~resetn) begin 
             AVL <= '0;
             vtypei <= '0; 
+            vec_reg_sel_src_1 <= '0;
+            vec_reg_sel_src_2 <= '0;
+            o_vdest_sel <= '0;
         end
         else begin
             if(instr_opcode == 7'b1010111 && funct3 == 3'b111) begin
@@ -198,8 +206,32 @@ module vec_instr_decoder #(
                     end
                 end
             end
+            // this means its an arithmetic instruction need to latch the mux select lines
+            else begin
+                if(instr_opcode == 7'b1010111) begin
+                    o_vdest_sel <= curr_instr[11:7];
+                    case (funct3)
+                        3'b001: begin 
+                            vec_reg_sel_src_1 <= '0;
+                            vec_reg_sel_src_2 <= '0;
+                        end
+                        3'b010: begin 
+                            vec_reg_sel_src_1 <= '0;
+                            vec_reg_sel_src_2 <= '0; 
+                        end
+                        3'b011: begin 
+                            vec_reg_sel_src_1 <= '0;
+                            vec_reg_sel_src_2 <= '0; 
+                        end
+                    endcase
+                end
+            end
         end
     end
+
+
+    assign o_vreg_file_op1 = vec_reg_sel_src_1;
+    assign o_vreg_file_op2 = vec_reg_sel_src_2;
 
 
     assign o_vec_unit_busy = vec_unit_busy;

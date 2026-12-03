@@ -11,6 +11,7 @@
 ./design/common/mux_4_to_1.sv
 ./design/common/register.sv
 ./design/common/sync_fifo.sv
+./design/common/reg_file.sv
 
 // vector specific files
 ./design/vector/vector_package.sv

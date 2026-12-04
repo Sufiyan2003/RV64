@@ -17,6 +17,8 @@ module vector_top #(
     input [XLEN-1:0]    i_rs1               ,
     input [XLEN-1:0]    i_rs2               ,
     input               i_instr_valid       ,
+    input [SEW_MAX_WIDTH-1:0] i_vlsu_in     ,
+    input               i_vlsu_in_vld       ,
     output              vec_unit_busy    
 
 );
@@ -50,7 +52,11 @@ module vector_top #(
     logic                     instr_alu_load;
 
     
+    // per unit signals
     vec_instr_t alu_signals                 ;
+
+
+
     logic       dis_alu_write               ;
     logic       alu_valid_out               ;
     logic [1:0] vreg_src1_sel;
@@ -89,7 +95,7 @@ module vector_top #(
         // mux selection line
         .o_vreg_file_op1        (vreg_src1_sel)     ,
         .o_vreg_file_op2        (vreg_src2_sel)     ,
-        .o_vdest_sel            ()                  ,
+        .o_vdest_sel            (vd_val)            ,
         .o_AVL                  (AVL_VAL)
     );
 
@@ -152,15 +158,18 @@ module vector_top #(
         endcase
     end
 
-    // always_comb begin
-    //     case(vreg_dest_sel)
-    //         2'b00: vd_dest = alu_signals.vd;
-    //         2'b01: vd_dest = 0;
-    //         2'b10: vd_dest = 0;
-    //         2'b11: vd_dest = 0;
-    //     endcase
-    // end
+    // currently only one instruction is going to be processed
+    assign vd_dest = vd_val;
 
+    // block to accept the vlsu element
+    always_ff @(posedge clk or negedge resetn) begin
+        if(~resetn) begin
+            
+        end
+        else begin
+            if(i_vlsu_in_vld)
+        end
+    end
 
 
 
@@ -175,6 +184,7 @@ module vector_top #(
         .clk                (clk)                                   ,
         .resetn             (resetn)                                ,
         .i_sew              (vector_csr_val.vec_csr_vtype[5:3])     ,
+        .i_write_val        ()                                      ,
         .i_v1               (v1_source)                             ,
         .i_v2               (v2_source)                             ,
         .i_vd               (alu_signals.vd)                        ,

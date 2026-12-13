@@ -84,8 +84,10 @@ module ram #(
     // Zero-init memory at start of simulation so uninitialized regions
     // read as 0 instead of X (makes waveform debugging much easier).
     // synthesis translate_off
+    `ifndef SYNTHESIS
     initial begin
         $readmemh("C:/Users/Sufiyan Sadiq/Desktop/work/cache/RV64/C/firmware_rebased.hex",tb.rv_soc.ram_slave.ram_memory.mem);
     end
+    `endif
 
 endmodule

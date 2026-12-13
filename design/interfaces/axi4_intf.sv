@@ -17,129 +17,129 @@ interface axi4_intf #(
     // ============================================================
     // AW channel
     // ============================================================
-    logic                   AWVALID;
-    logic                   AWREADY;
-    logic [31:0]            AWADDR;
-    logic [2:0]             AWSIZE;
-    logic [1:0]             AWBURST;
-    logic [3:0]             AWCACHE;
-    logic [2:0]             AWPROT;
-    logic [ID_WIDTH-1:0]    AWID;
-    logic [7:0]             AWLEN;
-    logic                   AWLOCK;
-    logic [3:0]             AWQOS;
+    logic                   AWVALID ;
+    logic                   AWREADY ;
+    logic [31:0]            AWADDR  ;
+    logic [2:0]             AWSIZE  ;
+    logic [1:0]             AWBURST ;
+    logic [3:0]             AWCACHE ;
+    logic [2:0]             AWPROT  ;
+    logic [ID_WIDTH-1:0]    AWID    ;
+    logic [7:0]             AWLEN   ;
+    logic                   AWLOCK  ;
+    logic [3:0]             AWQOS   ;
     logic [3:0]             AWREGION;
-    logic [USER_WIDTH-1:0]  AWUSER;
+    logic [USER_WIDTH-1:0]  AWUSER  ;
 
     // ============================================================
     // W channel
     // ============================================================
-    logic                   WVALID;
-    logic                   WREADY;
-    logic                   WLAST;
-    logic [DWIDTH-1:0]      WDATA;
-    logic [(DWIDTH/8)-1:0]  WSTRB;
-    logic [USER_WIDTH-1:0]  WUSER;
+    logic                   WVALID  ;
+    logic                   WREADY  ;
+    logic                   WLAST   ;
+    logic [DWIDTH-1:0]      WDATA   ;
+    logic [(DWIDTH/8)-1:0]  WSTRB   ;
+    logic [USER_WIDTH-1:0]  WUSER   ;
 
     // ============================================================
     // B channel
     // ============================================================
-    logic                   BVALID;
-    logic                   BREADY;
-    logic [1:0]             BRESP;
-    logic [ID_WIDTH-1:0]    BID;
-    logic [USER_WIDTH-1:0]  BUSER;
+    logic                   BVALID  ;
+    logic                   BREADY  ;
+    logic [1:0]             BRESP   ;
+    logic [ID_WIDTH-1:0]    BID     ;
+    logic [USER_WIDTH-1:0]  BUSER   ;
 
     // ============================================================
     // AR channel
     // ============================================================
-    logic                   ARVALID;
-    logic                   AREADY;
-    logic [31:0]            ARADDR;
-    logic [2:0]             ARSIZE;
-    logic [1:0]             ARBURST;
-    logic [3:0]             ARCACHE;
-    logic [2:0]             ARPROT;
-    logic [ID_WIDTH-1:0]    ARID;
-    logic [7:0]             ARLEN;
-    logic                   ARLOCK;
+    logic                   ARVALID ;
+    logic                   AREADY  ;
+    logic [31:0]            ARADDR  ;
+    logic [2:0]             ARSIZE  ;
+    logic [1:0]             ARBURST ;
+    logic [3:0]             ARCACHE ;
+    logic [2:0]             ARPROT  ;
+    logic [ID_WIDTH-1:0]    ARID    ;
+    logic [7:0]             ARLEN   ;
+    logic                   ARLOCK  ;
     logic [3:0]             ARREGION;
-    logic [USER_WIDTH-1:0]  ARUSER;
+    logic [USER_WIDTH-1:0]  ARUSER  ;
 
     // ============================================================
     // R channel
     // ============================================================
-    logic                   RVALID;
-    logic                   RREADY;
-    logic                   RLAST;
-    logic [DWIDTH-1:0]      RDATA;
-    logic [1:0]             RRESP;
-    logic [ID_WIDTH-1:0]    RID;
-    logic [USER_WIDTH-1:0]  RUSER;
+    logic                   RVALID  ;
+    logic                   RREADY  ;
+    logic                   RLAST   ;
+    logic [DWIDTH-1:0]      RDATA   ;
+    logic [1:0]             RRESP   ;
+    logic [ID_WIDTH-1:0]    RID     ;
+    logic [USER_WIDTH-1:0]  RUSER   ;
 
 
     // ============================================================
     // MASTER MODPORT
     // ============================================================
     modport master (
-        input  clk,
-        input  resetn,
+        input  clk      ,
+        input  resetn   ,
 
         // AW - Master -> Slave
-        output AWVALID,
-        output AWADDR,
-        output AWSIZE,
-        output AWBURST,
-        output AWCACHE,
-        output AWPROT,
-        output AWID,
-        output AWLEN,
-        output AWLOCK,
-        output AWQOS,
-        output AWREGION,
-        output AWUSER,
+        output AWVALID  ,
+        output AWADDR   ,
+        output AWSIZE   ,
+        output AWBURST  ,
+        output AWCACHE  ,
+        output AWPROT   ,
+        output AWID     ,
+        output AWLEN    ,
+        output AWLOCK   ,
+        output AWQOS    ,
+        output AWREGION ,
+        output AWUSER   ,
 
-        input  AWREADY,
+        input  AWREADY  ,
 
         // W - Master -> Slave
-        output WVALID,
-        output WLAST,
-        output WDATA,
-        output WSTRB,
-        output WUSER,
+        output WVALID   ,
+        output WLAST    ,
+        output WDATA    ,
+        output WSTRB    ,
+        output WUSER    ,
 
-        input  WREADY,
+        input  WREADY   ,
 
         // B - Slave -> Master
-        input  BVALID,
-        input  BRESP,
-        input  BID,
-        input  BUSER,
+        input  BVALID   ,
+        input  BRESP    ,
+        input  BID      ,
+        input  BUSER    ,
 
-        output BREADY,
+        output BREADY   ,
 
         // AR - Master -> Slave
-        output ARVALID,
-        output ARADDR,
-        output ARSIZE,
-        output ARBURST,
-        output ARCACHE,
-        output ARPROT,
-        output ARID,
-        output ARLEN,
-        output ARLOCK,
-        output ARREGION,
-        output ARUSER,
+        output ARVALID  ,
+        output ARADDR   ,
+        output ARSIZE   ,
+        output ARBURST  ,
+        output ARCACHE  ,
+        output ARPROT   ,
+        output ARID     ,
+        output ARLEN    ,
+        output ARLOCK   ,
+        output ARREGION ,
+        output ARUSER   ,
 
-        input AREADY,
+        input AREADY    ,
 
         // R - Slave -> Master
-        input RVALID,
-        input RLAST,
-        input RDATA,
-        input RRESP,
-        input RID,
-        input RUSER,
+        input RVALID    ,
+        input RLAST     ,
+        input RDATA     ,
+        input RRESP     ,
+        input RID       ,
+        input RUSER     ,
 
         output RREADY
     );

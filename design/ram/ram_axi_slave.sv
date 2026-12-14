@@ -172,7 +172,7 @@ module ram_axi_slave #(
 	logic r_fifo_full;
 	logic r_fifo_empty;
 	logic [63:0] r_fifo_q;
-
+	logic r_fifo_wr;
 
 	sync_fifo #(
 		.DEPTH      (NUM_OUTSTANDING_READS*8),
@@ -180,7 +180,7 @@ module ram_axi_slave #(
 	) r_fifo(
 		.clk       	(clk)								,
 		.resetn    	(resetn)							,
-		.wr_en     	()		,
+		.wr_en     	(writes_turn)						,
 		.rd_en     	(axi_if.RVALID && axi_if.RREADY) 	,
 		.flush_fifo	(1'b0)								,
 		.empty     	(r_fifo_empty)						,
@@ -201,7 +201,7 @@ module ram_axi_slave #(
 	) rlast_fifo(
 		.clk       	(clk)								,
 		.resetn    	(resetn)							,
-		.wr_en     	()									,
+		.wr_en     	(writes_turn)							,
 		.rd_en     	(axi_if.RVALID && axi_if.RREADY)	,
 		.flush_fifo	(1'b0)								,
 		.empty     	(rlast_fifo_empty)					,

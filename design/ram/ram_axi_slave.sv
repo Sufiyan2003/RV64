@@ -160,7 +160,7 @@ module ram_axi_slave #(
 		.clk       	(clk)								,
 		.resetn    	(resetn)							,
 		.wr_en     	(axi_if.ARVALID && axi_if.AREADY)	,
-		.rd_en     	()									,
+		.rd_en     	(axi_if.RLAST)						,
 		.flush_fifo	(1'b0)								,
 		.empty     	(ar_fifo_empty)						,
 		.full      	(ar_fifo_full)						,
